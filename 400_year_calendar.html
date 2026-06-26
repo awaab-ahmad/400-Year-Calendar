@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>400 Year Calendar (1600–2099)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f9f8f5;
+    --border: #e0deda;
+    --border-strong: #c8c5bf;
+    --text: #1a1a18;
+    --text-sec: #5f5e5a;
+    --text-muted: #9a9891;
+    --accent: #3366cc;
+    --accent-bg: #e8eef8;
+    --accent-text: #1a3d7a;
+    --leap-bg: #e6f4ea;
+    --leap-border: #4caf50;
+    --leap-text: #1b5e20;
+    --weekend: #3366cc;
+    --radius: 8px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+    background: var(--surface);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .headline {
+    font-size: 18px;
+    font-weight: 600;
+    min-width: 200px;
+    text-align: center;
+    color: var(--text);
+  }
+  button {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.1s;
+    font-family: inherit;
+  }
+  button:hover { background: var(--surface2); }
+  button.accent-btn {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  button.accent-btn:hover { background: var(--accent-bg); }
+  .view-tabs {
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 3px;
+    gap: 2px;
+  }
+  .tab {
+    padding: 5px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-sec);
+    font-weight: 400;
+    border: none;
+    background: transparent;
+    height: auto;
+  }
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .info-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .info-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot-today { width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block; }
+  .dot-leap  { width:10px;height:6px;border-radius:3px;background:var(--leap-border);display:inline-block; }
+
+  /* ---- MONTH VIEW ---- */
+  .single-month {
+    max-width: 420px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .single-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .single-day-label { font-size: 12px; color: var(--text-muted); text-align: center; padding-bottom: 8px; font-weight: 600; }
+  .single-day-cell {
+    font-size: 14px; text-align: center; padding: 7px 2px;
+    color: var(--text); border-radius: 6px; cursor: pointer;
+  }
+  .single-day-cell.today { background: var(--accent); color: #fff; font-weight: 700; }
+  .single-day-cell.weekend { color: var(--weekend); }
+  .single-day-cell.other-month { color: var(--border-strong); }
+  .single-day-cell:not(.other-month):not(.today):hover { background: var(--accent-bg); }
+  .single-day-cell.selected:not(.today) { background: var(--accent-bg); outline: 2px solid var(--accent); }
+
+  /* ---- YEAR VIEW ---- */
+  .year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .year-month-mini { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .month-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .mini-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+  .mini-day-label { font-size: 8px; color: var(--text-muted); text-align: center; font-weight: 600; padding-bottom: 3px; }
+  .mini-day-cell { font-size: 9px; text-align: center; color: var(--text-sec); padding: 2px 0; border-radius: 2px; }
+  .mini-day-cell.today { background: var(--accent); color: #fff; font-weight: 700; }
+  .mini-day-cell.weekend { color: var(--weekend); }
+  .mini-day-cell.other-month { color: var(--border); }
+
+  /* ---- CENTURY VIEW ---- */
+  .century-view {}
+  .decade-row { margin-bottom: 14px; }
+  .decade-label { font-size: 12px; font-weight: 700; color: var(--text-sec); margin-bottom: 6px; letter-spacing: 0.04em; }
+  .year-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .year-chip {
+    font-size: 12px; padding: 4px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); color: var(--text-sec);
+    cursor: pointer; background: var(--surface); font-family: inherit;
+    height: auto; transition: all 0.12s;
+  }
+  .year-chip:hover { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent); }
+  .year-chip.current-year { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .year-chip.leap-year {
+    border: 2px solid var(--leap-border);
+    background: var(--leap-bg);
+    color: var(--leap-text);
+    font-weight: 600;
+  }
+  .year-chip.leap-year:hover { background: #c8e6c9; }
+  .year-chip.current-year.leap-year { background: var(--accent); color: #fff; border: 2px solid var(--leap-border); }
+
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 14px; margin-bottom: 12px;
+    align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-sec); }
+  .legend-swatch { width: 28px; height: 18px; border-radius: 4px; border: 1px solid; }
+  .ls-regular { background: var(--surface); border-color: var(--border); }
+  .ls-leap { background: var(--leap-bg); border: 2px solid var(--leap-border); }
+  .ls-today-yr { background: var(--accent); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<h1>&#128197; 400 Year Calendar &nbsp;<span style="font-size:14px;color:#9a9891;font-weight:400;">1600 – 2099</span></h1>
+
+<div class="controls">
+  <button id="prevBtn">&#8592;</button>
+  <div class="headline" id="headline"></div>
+  <button id="nextBtn">&#8594;</button>
+  <button class="accent-btn" id="todayBtn">&#128197; Today</button>
+  <div class="view-tabs">
+    <button class="tab active" data-view="month">Month</button>
+    <button class="tab" data-view="year">Year</button>
+    <button class="tab" data-view="century">Century</button>
+  </div>
+</div>
+
+<div class="info-strip" id="infoStrip"></div>
+<div id="calendarArea"></div>
+
+<script>
+const DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+const today = new Date();
+let state = { view:'month', year:today.getFullYear(), month:today.getMonth(), century:Math.floor(today.getFullYear()/100) };
+
+function isLeap(y){ return (y%4===0 && y%100!==0)||(y%400===0); }
+function daysInMonth(y,m){ return new Date(y,m+1,0).getDate(); }
+function firstDayOfMonth(y,m){ return new Date(y,m,1).getDay(); }
+function isToday(y,m,d){ return y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate(); }
+
+function buildCells(y, m, cellCls, labelCls, gridCls, showOther){
+  let h = `<div class="${gridCls}">`;
+  DAYS.forEach(d => h += `<div class="${labelCls}">${d}</div>`);
+  const first = firstDayOfMonth(y,m), total = daysInMonth(y,m);
+  const prevMo = m-1<0?11:m-1, prevYr = m-1<0?y-1:y;
+  const prevTotal = daysInMonth(prevYr, prevMo);
+  for(let i=0;i<42;i++){
+    let day, mo=m, yr=y, cls=cellCls;
+    if(i<first){ day=prevTotal-first+i+1; mo=prevMo; yr=prevYr; cls+=' other-month'; }
+    else if(i-first>=total){ day=i-first-total+1; mo=m+1>11?0:m+1; yr=m+1>11?y+1:y; cls+=' other-month'; }
+    else{ day=i-first+1; }
+    const we=i%7===0||i%7===6;
+    if(we&&!cls.includes('other-month')) cls+=' weekend';
+    if(isToday(yr,mo,day)) cls+=' today';
+    if(showOther||!cls.includes('other-month'))
+      h+=`<div class="${cls}" data-y="${yr}" data-m="${mo}" data-d="${day}">${day}</div>`;
+    else h+=`<div class="${cellCls}"></div>`;
+  }
+  return h+'</div>';
+}
+
+function renderMonth(){
+  const {year,month}=state;
+  const leap=isLeap(year), dim=daysInMonth(year,month);
+  document.getElementById('infoStrip').innerHTML=`
+    <div class="info-chip"><span class="dot-today"></span> Today: ${today.toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'})}</div>
+    <div class="info-chip">${dim} days in month</div>
+    <div class="info-chip">Starts: ${DAYS[firstDayOfMonth(year,month)]}</div>
+    <div class="info-chip">${leap?'<span class="dot-leap"></span> 366 days — Leap year':'365 days'}</div>
+  `;
+  document.getElementById('calendarArea').innerHTML=
+    `<div class="single-month">${buildCells(year,month,'single-day-cell','single-day-label','single-cal-grid',true)}</div>`;
+  document.querySelectorAll('.single-day-cell').forEach(el=>{
+    el.addEventListener('click',()=>{
+      document.querySelectorAll('.single-day-cell.selected').forEach(e=>e.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+}
+
+function renderYear(){
+  const {year}=state;
+  document.getElementById('infoStrip').innerHTML=`
+    <div class="info-chip">Year ${year}</div>
+    <div class="info-chip">${isLeap(year)?'<span class="dot-leap"></span> 366 days — Leap year':'365 days'}</div>
+    <div class="info-chip">Jan 1 falls on: ${DAYS[firstDayOfMonth(year,0)]}</div>
+  `;
+  let h='<div class="year-grid">';
+  for(let m=0;m<12;m++){
+    h+=`<div class="year-month-mini"><div class="month-name">${MONTHS[m]}</div>`;
+    h+=buildCells(year,m,'mini-day-cell','mini-day-label','mini-cal-grid',false);
+    h+='</div>';
+  }
+  document.getElementById('calendarArea').innerHTML=h+'</div>';
+}
+
+function renderCentury(){
+  const c=Math.max(16,Math.min(20,state.century));
+  state.century=c;
+  const start=c*100, end=start+99;
+  const leapCount=Array.from({length:100},(_,i)=>start+i).filter(y=>y>=1600&&y<=2099&&isLeap(y)).length;
+  document.getElementById('infoStrip').innerHTML=`
+    <div class="info-chip">Years ${start}–${end}</div>
+    <div class="info-chip">${leapCount} leap years in this century</div>
+    <div class="info-chip"><span class="dot-leap"></span> = Leap year (green border)</div>
+  `;
+  let h=`<div class="legend">
+    <span style="font-size:12px;font-weight:600;color:var(--text-sec);margin-right:4px;">Legend:</span>
+    <div class="legend-item"><div class="legend-swatch ls-regular"></div> Regular year</div>
+    <div class="legend-item"><div class="legend-swatch ls-leap"></div> Leap year</div>
+    <div class="legend-item"><div class="legend-swatch ls-today-yr"></div> Current year</div>
+  </div><div class="century-view">`;
+  for(let d=0;d<10;d++){
+    const dy=start+d*10;
+    h+=`<div class="decade-row"><div class="decade-label">${dy}s</div><div class="year-chips">`;
+    for(let i=0;i<10;i++){
+      const yr=dy+i;
+      if(yr<1600||yr>2099) continue;
+      let cls='year-chip';
+      if(yr===today.getFullYear()) cls+=' current-year';
+      if(isLeap(yr)) cls+=' leap-year';
+      h+=`<button class="${cls}" data-year="${yr}">${yr}</button>`;
+    }
+    h+='</div></div>';
+  }
+  h+='</div>';
+  document.getElementById('calendarArea').innerHTML=h;
+  document.querySelectorAll('.year-chip').forEach(el=>{
+    el.addEventListener('click',()=>{ state.year=parseInt(el.dataset.year); state.month=0; setView('year'); });
+  });
+}
+
+function updateHeadline(){
+  const {view,year,month,century}=state;
+  const el=document.getElementById('headline');
+  if(view==='month') el.textContent=`${MONTHS[month]} ${year}`;
+  else if(view==='year') el.textContent=String(year);
+  else el.textContent=`${state.century*100}s (${state.century*100}–${state.century*100+99})`;
+}
+
+function render(){
+  updateHeadline();
+  if(state.view==='month') renderMonth();
+  else if(state.view==='year') renderYear();
+  else renderCentury();
+}
+
+function navigate(dir){
+  if(state.view==='month'){
+    state.month+=dir;
+    if(state.month>11){state.month=0;state.year++;}
+    if(state.month<0){state.month=11;state.year--;}
+    state.year=Math.max(1600,Math.min(2099,state.year));
+  } else if(state.view==='year'){
+    state.year=Math.max(1600,Math.min(2099,state.year+dir));
+  } else {
+    state.century=Math.max(16,Math.min(20,state.century+dir));
+  }
+  render();
+}
+
+function setView(v){
+  state.view=v;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));
+  render();
+}
+
+document.getElementById('prevBtn').addEventListener('click',()=>navigate(-1));
+document.getElementById('nextBtn').addEventListener('click',()=>navigate(1));
+document.getElementById('todayBtn').addEventListener('click',()=>{
+  state.year=today.getFullYear(); state.month=today.getMonth();
+  state.century=Math.floor(today.getFullYear()/100);
+  setView('month');
+});
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>setView(t.dataset.view)));
+
+render();
+</script>
+</body>
+</html>
